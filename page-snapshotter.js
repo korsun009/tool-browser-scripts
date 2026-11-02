@@ -1,8 +1,9 @@
 (()=>{"use strict";
-const VERSION="1.0.0";
-const RUN_FLAG="__UNIVERSAL_PAGE_SNAPSHOTTER_V100__";
-const SETTINGS_KEY="universal-page-snapshotter-v100-settings";
+const VERSION="1.0.1";
+const RUN_FLAG="__UNIVERSAL_PAGE_SNAPSHOTTER_V101__";
+const SETTINGS_KEY="universal-page-snapshotter-v101-settings";
 const LEGACY_SETTINGS_KEYS=[
+"universal-page-snapshotter-v100-settings",
 "universal-page-snapshotter-v030-settings",
 "universal-page-snapshotter-v020-settings"
 ];
@@ -81,14 +82,15 @@ return {
 outputs,
 htmlDetail:["accurate","compact"].includes(saved?.htmlDetail)?saved.htmlDetail:DEFAULTS.htmlDetail,
 pngQuality:["native","75","50"].includes(String(saved?.pngQuality||""))?String(saved.pngQuality):DEFAULTS.pngQuality,
-scrollLimitScreens:Math.max(0,Number(saved?.scrollLimitScreens||0)),
+scrollLimitScreens:Number.isFinite(Number(saved?.scrollLimitScreens))?Math.max(0,Number(saved.scrollLimitScreens)):0,
+pngTarget:typeof saved?.pngTarget==="string"?saved.pngTarget:"all",
 preload:saved?.preload!==false
 };
 }
 function loadSettings(){
 try{
 const raw=localStorage.getItem(SETTINGS_KEY)||LEGACY_SETTINGS_KEYS.map(k=>localStorage.getItem(k)).find(Boolean)||"{}";
-return normalizeSettings(JSON.parse(raw));
+const settings=normalizeSettings(JSON.parse(raw));if(settings.pngTarget.startsWith("nested:"))settings.pngTarget="all";return settings;
 }catch{return normalizeSettings({})}
 }
 function saveSettings(s){
@@ -115,15 +117,23 @@ const panel=document.createElement("div");
 panel.setAttribute("role","dialog");
 panel.setAttribute("aria-modal","true");
 Object.assign(panel.style,{
-width,maxHeight:"92vh",overflow:"auto",
+width,maxWidth:"calc(100vw - 36px)",minWidth:"0",maxHeight:"92vh",overflow:"auto",
 background:"linear-gradient(155deg,#111a20 0%,#0a1015 60%,#10171a 100%)",
 color:"#f3f7f8",border:"1px solid rgba(121,213,222,.38)",
 borderRadius:"18px",padding:"22px",
 boxShadow:"0 28px 90px rgba(0,0,0,.68),inset 0 1px rgba(255,255,255,.06)",
 letterSpacing:".01em"
 });
-back.append(panel);
-document.body.append(back);
+const host=document.createElement("div");
+host.setAttribute(UI_ATTR,"1");
+host.style.cssText="all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;";
+const shadow=host.attachShadow({mode:"open"});
+const reset=document.createElement("style");
+reset.textContent=":host{all:initial}*{box-sizing:border-box}input[type=checkbox]{appearance:auto!important;display:inline-block!important;visibility:visible!important;opacity:1!important;width:18px!important;height:18px!important;accent-color:#78d5de;vertical-align:middle}button,input,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #78d5de;outline-offset:3px}";
+shadow.append(reset,back);back.append(panel);document.body.append(host);
+const remove=back.remove.bind(back);back.remove=()=>{remove();host.remove()};
+back.addEventListener("keydown",e=>{if(e.key==="Escape"){const cancel=[...panel.querySelectorAll("button")].find(b=>b.textContent==="Отмена");cancel?.click()}if(e.key==="Tab"){const fields=[...panel.querySelectorAll("button,input,select,a[href]")].filter(x=>!x.disabled&&x.getClientRects().length);if(!fields.length)return;const i=fields.indexOf(shadow.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();fields.at(-1).focus()}else if(!e.shiftKey&&i===fields.length-1){e.preventDefault();fields[0].focus()}}});
+queueMicrotask(()=>panel.querySelector("input,button,select")?.focus());
 return {back,panel};
 }
 function outputToggle(name,key,description,checked){
@@ -216,18 +226,13 @@ preloadDesc.style.cssText="font-size:12px;color:#96a8af;line-height:1.4;margin:5
 preloadWrap.append(preload,preloadTitle,preloadDesc);
 const scrollCtl=makeSelect(
 "Докуда прокручивать",
-"По умолчанию ограничений нет. Лимит действует на предварительную подгрузку и длинный PNG."
+"Любое число экранов (включая 7.5): 0 — до конца, 1 — первый экран. Лимит подгрузки и PNG; Markdown сохраняет загруженный DOM."
 );
-[
-[0,"До конца страницы — без ограничений"],
-[10,"Не дальше 10 экранов"],
-[25,"Не дальше 25 экранов"],
-[50,"Не дальше 50 экранов"],
-[100,"Не дальше 100 экранов"]
-].forEach(([value,label])=>{
-const o=document.createElement("option");o.value=String(value);o.textContent=label;
-o.selected=Number(s.scrollLimitScreens||0)===value;scrollCtl.select.append(o);
-});
+const scrollNumber=document.createElement("input");scrollNumber.type="number";scrollNumber.min="0";scrollNumber.step="any";scrollNumber.value=String(s.scrollLimitScreens);scrollNumber.setAttribute("aria-label","Число экранов");scrollNumber.style.cssText=scrollCtl.select.style.cssText;scrollCtl.select.replaceWith(scrollNumber);scrollCtl.select=scrollNumber;
+const targetCtl=makeSelect("Области PNG","Страница и внутренние области сохраняются отдельными PNG без изменения макета.");
+const availableTargets=getPngTargets();
+const targets=[["all","Страница и все области документа"],["page","Только страница"],...availableTargets.map((el,i)=>["nested:"+i,`Область ${i+1}: ${el.tagName.toLowerCase()} ${el.id?"#"+el.id:""}`])];
+for(const [value,label] of targets){const o=document.createElement("option");o.value=value;o.textContent=label;o.selected=s.pngTarget===value;targetCtl.select.append(o)}
 const qualityCtl=makeSelect(
 "Разрешение PNG",
 "100% использует максимум деталей, который отдаёт захват текущей вкладки. 75% и 50% уменьшают итоговый файл."
@@ -240,7 +245,7 @@ const qualityCtl=makeSelect(
 const o=document.createElement("option");o.value=value;o.textContent=label;
 o.selected=(s.pngQuality||"native")===value;qualityCtl.select.append(o);
 });
-params.append(htmlCtl.wrap,preloadWrap,scrollCtl.wrap,qualityCtl.wrap);
+params.append(htmlCtl.wrap,preloadWrap,scrollCtl.wrap,qualityCtl.wrap,targetCtl.wrap);
 panel.append(params);
 const outputInputs=[...panel.querySelectorAll('[name="snapshot-output"]')];
 const htmlInput=outputInputs.find(x=>x.value==="html");
@@ -273,8 +278,10 @@ if(!outputs.html&&!outputs.png&&!outputs.text){
 alert("Выберите хотя бы один формат: HTML, PNG или Markdown.");
 return;
 }
+if(!scrollNumber.checkValidity()||!Number.isFinite(Number(scrollNumber.value))||scrollNumber.value.trim()===""){scrollNumber.reportValidity();return;}
 const settings=normalizeSettings({
 outputs,
+pngTarget:targetCtl.select.value,
 htmlDetail:htmlCtl.select.value||"accurate",
 preload:preload.checked,
 scrollLimitScreens:Number(scrollCtl.select.value||0),
@@ -295,7 +302,7 @@ return;
 }
 }
 back.remove();
-resolve({settings,stream});
+resolve({settings,stream,targetElement:settings.pngTarget.startsWith("nested:")?availableTargets[Number(settings.pngTarget.split(":")[1])]:null});
 };
 });
 }
@@ -406,8 +413,7 @@ const items=[];
 const root=document.scrollingElement||document.documentElement;
 items.push({el:root,x:window.scrollX||0,y:window.scrollY||0,root:true});
 const all=[...document.querySelectorAll("body *")];
-const limit=Math.min(all.length,14000);
-for(let i=0;i<limit;i++){
+for(let i=0;i<all.length;i++){
 const el=all[i];
 if(!(el instanceof HTMLElement))continue;
 if(el.scrollTop||el.scrollLeft||isMeaningfulScroller(el))items.push({el,x:el.scrollLeft,y:el.scrollTop,root:false});
@@ -544,7 +550,7 @@ await Promise.race([Promise.allSettled([...pending,fontPromise]),sleep(INTERNAL.
 }
 function syncFormState(src,dst){
 if(src instanceof HTMLInputElement&&dst instanceof HTMLInputElement){
-if(src.type!=="file")dst.setAttribute("value",src.value);
+if(!["file","password","hidden"].includes(src.type))dst.setAttribute("value",src.value);else dst.removeAttribute("value");
 if(src.checked)dst.setAttribute("checked","");else dst.removeAttribute("checked");
 if(src.indeterminate)dst.setAttribute("data-ps-indeterminate","1");
 }else if(src instanceof HTMLTextAreaElement&&dst instanceof HTMLTextAreaElement){
@@ -1041,7 +1047,10 @@ return embedder.stats();
 }
 function removeDynamicCode(clone){
 clone.querySelectorAll(`[${UI_ATTR}]`).forEach(x=>x.remove());
-clone.querySelectorAll("script,noscript").forEach(x=>x.remove());
+clone.querySelectorAll("template").forEach(t=>removeDynamicCode(t.content));
+clone.querySelectorAll("script,noscript,object,embed").forEach(x=>x.remove());
+clone.querySelectorAll("iframe").forEach(x=>{x.removeAttribute("srcdoc");x.setAttribute("sandbox","")});
+clone.querySelectorAll('input[type="password"],input[type="hidden"]').forEach(x=>x.removeAttribute("value"));
 clone.querySelectorAll("meta[http-equiv]").forEach(meta=>{
 const v=(meta.getAttribute("http-equiv")||"").toLowerCase();
 if(["refresh","content-security-policy"].includes(v))meta.remove();
@@ -1049,7 +1058,8 @@ if(["refresh","content-security-policy"].includes(v))meta.remove();
 clone.querySelectorAll('link[rel~="preload"],link[rel~="prefetch"],link[rel~="modulepreload"]').forEach(x=>x.remove());
 for(const el of clone.querySelectorAll("*")){
 for(const a of [...el.attributes]){
-if(/^on/i.test(a.name))el.removeAttribute(a.name);
+const safeRaster=el.tagName==="IMG"&&a.name.toLowerCase()==="src"&&/^data:image\/(?:png|jpeg|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i.test(a.value);
+if(/^on/i.test(a.name)||(!safeRaster&&["href","src","action","formaction","xlink:href"].includes(a.name.toLowerCase())&&/^(?:javascript|vbscript|data):/i.test(a.value.replace(/[\s\u0000-\u0020]/g,""))))el.removeAttribute(a.name);
 }
 }
 }
@@ -1187,13 +1197,14 @@ motion_targets:motionTargets?.size||0
 function mdEscapeText(value){
 return String(value??"")
 .replace(/\\/g,"\\\\")
-.replace(/([*_\[\]<>])/g,"\\$1");
+.replace(/([`#*_\[\]<>])/g,"\\$1")
+.replace(/(^|\s)([+-]|\d+[.)])(?=\s)/g,(_,space,marker)=>space+(marker.length===1?"\\"+marker:marker.slice(0,-1)+"\\"+marker.slice(-1)));
 }
 function markdownInlineCode(value){
 const s=String(value??"").replace(/\r\n?/g,"\n");
 const runs=s.match(/`+/g)||[];
 const fence="`".repeat(Math.max(1,...runs.map(x=>x.length+1)));
-const pad=/^\s|\s$/.test(s)?" ":"";
+const pad=/^`|`$|^\s|\s$/.test(s)&&!/^[ ]*$/.test(s)?" ":"";
 return `${fence}${pad}${s}${pad}${fence}`;
 }
 function isTextVisibleElement(el){
@@ -1248,11 +1259,10 @@ if(r>=1.17)return 4;
 return 0;
 }
 function markdownTable(el,ctx){
-const rows=[...el.querySelectorAll("tr")].filter(isTextVisibleElement);
+const rows=[...el.querySelectorAll("tr")].filter(row=>row.closest("table")===el&&isTextVisibleElement(row));
 if(!rows.length)return "";
-const matrix=rows.map(row=>[...row.children]
-.filter(cell=>/^(TD|TH)$/.test(cell.tagName)&&isTextVisibleElement(cell))
-.map(cell=>renderMarkdownChildren(cell,ctx).replace(/\n+/g," ").replace(/\|/g,"\\|").trim()));
+const matrix=[];
+rows.forEach((row,r)=>{matrix[r]||=[];let c=0;for(const cell of [...row.children].filter(cell=>/^(TD|TH)$/.test(cell.tagName)&&isTextVisibleElement(cell))){while(matrix[r][c]!==undefined)c++;const rs=Math.max(1,Math.min(rows.length-r,cell.rowSpan||rows.length-r)),cs=Math.max(1,Math.min(256,cell.colSpan||1));for(let y=0;y<rs;y++){matrix[r+y]||=[];for(let x=0;x<cs;x++)matrix[r+y][c+x]=""}matrix[r][c]=renderMarkdownChildren(cell,ctx).replace(/\n+/g," ").replace(/\|/g,"\\|").trim();c+=cs;}});
 const cols=Math.max(0,...matrix.map(r=>r.length));
 if(!cols)return "";
 const norm=r=>Array.from({length:cols},(_,i)=>r[i]||"");
@@ -1264,20 +1274,24 @@ return `\n\n${lines.join("\n")}\n\n`;
 function markdownList(el,ctx,ordered=false){
 const items=[...el.children].filter(x=>x.tagName==="LI"&&isTextVisibleElement(x));
 const lines=[];
+let number=el.hasAttribute("start")?Number(el.getAttribute("start")):(el.reversed?items.length:1);
 items.forEach((li,index)=>{
+if(li.hasAttribute("value"))number=Number(li.getAttribute("value"));
 const main=[],nested=[];
 for(const child of renderedChildren(li)){
 if(child instanceof Element&&/^(UL|OL)$/.test(child.tagName))nested.push(child);
 else main.push(renderMarkdownNode(child,{...ctx,inList:true}));
 }
-const prefix=ordered?`${index+1}. `:"- ";
-const text=main.join("").replace(/\n{2,}/g,"\n").trim();
+const prefix=ordered?`${number}. `:"- ";
+number+=el.reversed?-1:1;
+const indent=" ".repeat(prefix.length);
+const text=main.join("").trim();
 const parts=(text||"").split("\n");
 lines.push(prefix+(parts.shift()||""));
-for(const line of parts)lines.push("  "+line);
+for(const line of parts)lines.push(indent+line);
 for(const list of nested){
-const nestedMd=markdownList(list,{...ctx,listDepth:(ctx.listDepth||0)+1},list.tagName==="OL").trimEnd();
-for(const line of nestedMd.split("\n"))lines.push("  "+line);
+const nestedMd=markdownList(list,{...ctx,listDepth:(ctx.listDepth||0)+1},list.tagName==="OL").trim();
+for(const line of nestedMd.split("\n"))lines.push(indent+line);
 }
 });
 return `\n${lines.join("\n")}\n`;
@@ -1292,9 +1306,9 @@ const weight=parseInt(cs.fontWeight,10)||(/bold/i.test(cs.fontWeight)?700:400);
 const italic=/italic|oblique/i.test(cs.fontStyle||"");
 const strike=(cs.textDecorationLine||"").includes("line-through");
 let out=text;
-if(strike&&!/^~~[\s\S]*~~$/.test(out.trim()))out=`~~${out}~~`;
-if(italic&&!/^\*[\s\S]*\*$/.test(out.trim()))out=`*${out}*`;
-if(weight>=600&&!/^\*\*[\s\S]*\*\*$/.test(out.trim()))out=`**${out}**`;
+if(strike&&!/^~~[\s\S]*~~$/.test(out.trim()))out=wrapMarkdown(out,"~~");
+if(italic&&!/^\*[\s\S]*\*$/.test(out.trim()))out=wrapMarkdown(out,"*");
+if(weight>=600&&!/^\*\*[\s\S]*\*\*$/.test(out.trim()))out=wrapMarkdown(out,"**");
 return out;
 }catch{return text}
 }
@@ -1311,12 +1325,12 @@ const tag=el.tagName.toLowerCase();
 if(tag==="br")return "  \n";
 if(tag==="hr")return "\n\n---\n\n";
 if(tag==="pre"){
-const raw=String(el.innerText||el.textContent||"").replace(/\r\n?/g,"\n").replace(/\n+$/g,"");
+const raw=String(el.textContent||"").replace(/\r\n?/g,"\n");
 const klass=String(el.className||"");
 const lang=(klass.match(/(?:language|lang)-([a-z0-9_+-]+)/i)||[])[1]||"";
 const longest=Math.max(3,...(raw.match(/`+/g)||[]).map(x=>x.length+1));
 const fence="`".repeat(longest);
-return `\n\n${fence}${lang}\n${raw}\n${fence}\n\n`;
+return `\n\n${fence}${lang}\n${raw}${raw.endsWith("\n")?"":"\n"}${fence}\n\n`;
 }
 if(tag==="code")return markdownInlineCode(el.textContent||"");
 if(tag==="table")return markdownTable(el,ctx);
@@ -1332,6 +1346,7 @@ return alt?mdEscapeText(alt):"";
 }
 if(tag==="input"){
 const input=el;
+if(["password","hidden"].includes(input.type))return "";
 if(["checkbox","radio"].includes(input.type))return input.checked?"[x]":"[ ]";
 const value=trim(input.value||input.getAttribute("value")||"");
 return value?markdownInlineCode(value):"";
@@ -1361,11 +1376,11 @@ if(fallback&&["button","summary"].includes(tag))body=mdEscapeText(fallback);
 if(tag==="a"){
 const label=body.trim()||mdEscapeText(trim(el.getAttribute("aria-label")||""));
 const href=absUrl(el.getAttribute("href")||"");
-if(label&&href&&!/^(?:javascript:|#?$)/i.test(href)){ctx.stats.links++;return `[${label}](${href.replace(/\)/g,"%29")})`}
-return label;
+if(label&&/^(https?:|mailto:|tel:)/i.test(href)){ctx.stats.links++;return `${body.match(/^\s*/)[0]}[${label}](<${href.replace(/[<>\s\\]/g,c=>encodeURIComponent(c))}>)${body.match(/\s*$/)[0]}`}
+return body||label;
 }
-if(tag==="strong"||tag==="b")return body.trim()?`**${body.trim()}**`:"";
-if(tag==="em"||tag==="i")return body.trim()?`*${body.trim()}*`:"";
+if(tag==="strong"||tag==="b")return wrapMarkdown(body,"**");
+if(tag==="em"||tag==="i")return wrapMarkdown(body,"*");
 if(tag==="s"||tag==="strike"||tag==="del")return body.trim()?`~~${body.trim()}~~`:"";
 if(tag==="mark")return body.trim()?`==${body.trim()}==`:"";
 if(tag==="sub")return body.trim()?`~${body.trim()}~`:"";
@@ -1376,15 +1391,8 @@ return body.trim()?`\n\n${body.trim()}\n\n`:"";
 }
 return body;
 }
-function cleanMarkdown(value){
-return String(value||"")
-.replace(/\u00a0/g," ")
-.replace(/\r\n?/g,"\n")
-.replace(/[ \t]+\n/g,"\n")
-.replace(/\n[ \t]+/g,"\n")
-.replace(/\n{4,}/g,"\n\n\n")
-.trim()+"\n";
-}
+function wrapMarkdown(body,marker){const m=body.match(/^(\s*)([\s\S]*?)(\s*)$/);return m[2]?m[1]+marker+m[2]+marker+m[3]:body;}
+function cleanMarkdown(value){return String(value||"").replace(/\r\n?/g,"\n").replace(/^\n+|\n+$/g,"")+"\n";}
 async function buildMarkdownSnapshot(progress,warnings){
 progress.update({stage:"Собираю текст и форматирование Markdown…",warnings:warnings.length});
 const stats={elements:0,links:0};
@@ -1396,17 +1404,8 @@ const words=(markdown.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)||[]).len
 const lines=markdown?markdown.split("\n").length-1:0;
 return {markdown,chars:markdown.length,words,lines,links:stats.links,elements:stats.elements};
 }
-function waitForVideoFrame(video,timeout=1000){
-return new Promise(resolve=>{
-let done=false;
-const finish=()=>{if(done)return;done=true;resolve()};
-const timer=setTimeout(finish,timeout);
-if(typeof video.requestVideoFrameCallback==="function"){
-video.requestVideoFrameCallback(()=>{clearTimeout(timer);finish()});
-}else{
-requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);finish()}));
-}
-});
+function waitForVideoFrame(video,timeout=1500){
+return new Promise((resolve,reject)=>{let id;const timer=setTimeout(()=>{if(id!==undefined)video.cancelVideoFrameCallback?.(id);reject(new Error("Нет свежего кадра PNG-потока."))},timeout);if(typeof video.requestVideoFrameCallback!=="function"){clearTimeout(timer);reject(new Error("Браузер не поддерживает проверку свежих кадров."));return}id=video.requestVideoFrameCallback(()=>{clearTimeout(timer);resolve()})});
 }
 async function videoFromStream(stream){
 const video=document.createElement("video");
@@ -1678,114 +1677,59 @@ replacements:replacements.length,
 js_motion_targets:motionIndex
 };
 }
-async function captureLongPng(stream,progress,warnings,settings){
-if(!stream)throw new Error("Нет потока захвата вкладки.");
-const track=stream.getVideoTracks()[0];
-if(!track)throw new Error("В потоке нет видеодорожки.");
-const video=await videoFromStream(stream);
-const root=document.scrollingElement||document.documentElement;
-const original={x:window.scrollX||0,y:window.scrollY||0};
-const viewW=Math.max(1,document.documentElement.clientWidth||window.innerWidth);
-const viewH=Math.max(1,document.documentElement.clientHeight||window.innerHeight);
-const actualFullW=Math.max(viewW,root.scrollWidth);
-const actualFullH=Math.max(viewH,root.scrollHeight);
-const limitScreens=Math.max(0,Number(settings.scrollLimitScreens||0));
-const fullW=actualFullW;
-const fullH=limitScreens>0?Math.min(actualFullH,Math.max(viewH,limitScreens*viewH)):actualFullH;
-const captureScaleX=video.videoWidth/Math.max(1,window.innerWidth);
-const captureScaleY=video.videoHeight/Math.max(1,window.innerHeight);
-const nativeScale=Math.max(.1,Math.min(captureScaleX,captureScaleY));
-const qualityFactor=settings.pngQuality==="75"?.75:settings.pngQuality==="50"?.5:1;
-const requestedScale=nativeScale*qualityFactor;
-const dimScale=Math.min(1,INTERNAL.pngMaxDimension/fullW,INTERNAL.pngMaxDimension/fullH);
-const pixelScale=Math.min(1,Math.sqrt(INTERNAL.pngMaxPixels/(fullW*fullH)));
-const scale=Math.min(requestedScale,dimScale,pixelScale);
-if(scale<0.08)throw new Error(`Страница слишком велика для одного PNG (${fullW}×${fullH} CSS px).`);
-if(scale<requestedScale*.98){
-warnings.push(`PNG автоматически уменьшен до ${(scale*100).toFixed(0)}% от CSS-размера из-за лимита canvas.`);
+function getPngTargets(){return [...document.querySelectorAll("*")].filter(el=>!el.closest(`[${UI_ATTR}]`)&&!isRootScroller(el)&&isMeaningfulScroller(el)&&isTextVisibleElement(el)&&el.getBoundingClientRect().width>=80&&el.getBoundingClientRect().height>=60);}
+function suspendScrollBehavior(){
+const items=[document.documentElement,document.body,...document.querySelectorAll("*")].filter(Boolean).map(el=>({el,props:["scroll-behavior","scroll-snap-type","overflow-anchor"].map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)])}));
+for(const {el} of items){el.style.setProperty("scroll-behavior","auto","important");el.style.setProperty("scroll-snap-type","none","important");el.style.setProperty("overflow-anchor","none","important")}
+return ()=>{for(const {el,props} of items)for(const [k,v,p] of props){if(v)el.style.setProperty(k,v,p);else el.style.removeProperty(k)}};
 }
-const outW=Math.max(1,Math.floor(fullW*scale));
-const outH=Math.max(1,Math.floor(fullH*scale));
-const canvas=document.createElement("canvas");
-canvas.width=outW;canvas.height=outH;
-if(canvas.width!==outW||canvas.height!==outH)throw new Error(`Canvas ${outW}×${outH} не поддерживается браузером.`);
-const ctx=canvas.getContext("2d",{alpha:false});
-if(!ctx)throw new Error("Не удалось создать 2D canvas для PNG.");
-ctx.imageSmoothingEnabled=true;
-try{ctx.imageSmoothingQuality="high"}catch{}
-const bg=getComputedStyle(document.documentElement).backgroundColor||"white";
-ctx.fillStyle=bg==="rgba(0, 0, 0, 0)"?"white":bg;
-ctx.fillRect(0,0,outW,outH);
-const xs=uniquePositions(fullW,viewW);
-const ys=uniquePositions(fullH,viewH);
-const tiles=xs.length*ys.length;
-const srcW=Math.max(1,Math.min(video.videoWidth,viewW*captureScaleX));
-const srcH=Math.max(1,Math.min(video.videoHeight,viewH*captureScaleY));
+async function captureLongPng(stream,progress,warnings,settings,target=document.scrollingElement||document.documentElement){
+const track=stream?.getVideoTracks()[0];
+if(!track||track.getSettings?.().displaySurface!=="browser")throw new Error("Выберите захват текущей вкладки браузера (не окна/экрана).");
+if(track.readyState!=="live")throw new Error("Захват вкладки завершён.");
+const state=captureScrollState(),restoreStyles=suspendScrollBehavior();
+let video=null,ended=false,hider=null;const onEnded=()=>{ended=true};track.addEventListener?.("ended",onEnded);
 progress.setCaptureHidden(true);
-let anchored={elements:[],probe:{dy:0,empirical:0,fixed:0}};
-let hider=null;
-let tile=0;
 try{
-anchored=await detectViewportAnchoredElements(progress);
-hider=createAnchoredHider(anchored.elements);
-window.scrollTo(0,0);
-await sleep(INTERNAL.pngFrameDelayMs);
-for(const y of ys){
-for(const x of xs){
-if(progress.stopped())throw new Error("STOPPED");
-hider.hideNewFixed();
-window.scrollTo(x,y);
-await sleep(INTERNAL.pngFrameDelayMs);
-await waitForVideoFrame(video,1000);
-const ax=window.scrollX||0,ay=window.scrollY||0;
-ctx.drawImage(
-video,
-0,0,srcW,srcH,
-Math.round(ax*scale),Math.round(ay*scale),
-Math.ceil(viewW*scale),Math.ceil(viewH*scale)
-);
-tile++;
-progress.update({stage:"Собираю длинный PNG…",pngTile:tile,pngTiles:tiles,warnings:warnings.length});
+video=await videoFromStream(stream);
+const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
+if(Math.abs(sx/sy-1)>.025)throw new Error("Размер потока не соответствует текущей вкладке. Выберите эту вкладку и не меняйте масштаб/размер окна.");
+const root=isRootScroller(target),api=scrollApi(target);
+if(!root)target.scrollIntoView({block:"center",inline:"center",behavior:"instant"});
+const vw=root?Math.min(innerWidth,document.documentElement.clientWidth):target.clientWidth,vh=root?innerHeight:target.clientHeight;
+const fullW=target.scrollWidth,actualFullH=target.scrollHeight,limit=settings.scrollLimitScreens||0;
+const fullH=limit>0?Math.min(actualFullH,Math.max(vh,limit*vh)):actualFullH;
+const native=Math.min(sx,sy),requested=native*(settings.pngQuality==="75"?.75:settings.pngQuality==="50"?.5:1);
+const scale=Math.min(requested,INTERNAL.pngMaxDimension/fullW,INTERNAL.pngMaxDimension/fullH,Math.sqrt(INTERNAL.pngMaxPixels/(fullW*fullH)));
+if(scale<.08)throw new Error("Область слишком велика для PNG; уменьшите число экранов.");
+const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.floor(fullW*scale));canvas.height=Math.max(1,Math.floor(fullH*scale));const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw new Error("Canvas недоступен.");ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
+const xs=uniquePositions(fullW,vw),ys=uniquePositions(fullH,vh);let tile=0;
+const chrome=[...document.querySelectorAll("body *")].filter(el=>!el.closest(`[${UI_ATTR}]`)&&el!==target&&!el.contains(target)&&(root||target.contains(el))&&["fixed","sticky"].includes(getComputedStyle(el).position)&&!isMeaningfulScroller(el)&&![...el.querySelectorAll("*")].some(isMeaningfulScroller));
+hider=createAnchoredHider();
+let coveredBottom=0;
+for(const y of ys){let coveredRight=0,rowBottom=coveredBottom;for(const x of xs){
+if(progress.stopped())throw new Error("STOPPED");if(ended||track.readyState!=="live")throw new Error("Захват вкладки завершён.");
+api.set(x,y);await sleep(INTERNAL.pngFrameDelayMs);await waitForVideoFrame(video);
+if(ended||track.readyState!=="live")throw new Error("Захват вкладки завершён.");
+const ax=api.getX(),ay=api.getY();let left=0,top=0;
+if(!root){const r=target.getBoundingClientRect();left=r.left+target.clientLeft;top=r.top+target.clientTop;if(left<0||top<0||left+vw>innerWidth+.5||top+vh>innerHeight+.5)throw new Error("Внутренняя область не помещается в окне. Увеличьте окно или уменьшите масштаб.");for(let parent=target.parentElement;parent&&parent!==document.body;parent=parent.parentElement){const cs=getComputedStyle(parent),r=parent.getBoundingClientRect();if(/hidden|clip|auto|scroll/.test(cs.overflow+cs.overflowX+cs.overflowY)&&(left<r.left||top<r.top||left+vw>r.right+.5||top+vh>r.bottom+.5))throw new Error("Область обрезана родителем; откройте её полностью перед PNG.")}}
+if(Math.abs(video.videoWidth/innerWidth-sx)>.01||Math.abs(video.videoHeight/innerHeight-sy)>.01)throw new Error("Размер вкладки изменился во время PNG.");
+const w=Math.min(vw,fullW-ax),h=Math.min(vh,fullH-ay);
+// Edge tiles overlap because browsers clamp scrolling. Paint only new pixels,
+// retaining already captured headers and content instead of overwriting them.
+const skipX=Math.max(0,coveredRight-ax),skipY=Math.max(0,coveredBottom-ay);
+if(w>skipX&&h>skipY){
+ctx.drawImage(video,(left+skipX)*sx,(top+skipY)*sy,(w-skipX)*sx,(h-skipY)*sy,Math.round((ax+skipX)*scale),Math.round((ay+skipY)*scale),Math.round((ax+w)*scale)-Math.round((ax+skipX)*scale),Math.round((ay+h)*scale)-Math.round((ay+skipY)*scale));
+// Hide an anchored element only after its complete rectangle was captured.
+// Below-fold sticky headings must remain visible until their own first tile.
+for(const el of chrome){const r=el.getBoundingClientRect();if(r.width>0&&r.height>0&&r.left>=left+skipX-.5&&r.top>=top+skipY-.5&&r.right<=left+w+.5&&r.bottom<=top+h+.5)hider.hide(el)}
 }
-}
-hider.restore();
-hider=null;
-window.scrollTo(0,0);
-await sleep(INTERNAL.pngFrameDelayMs);
-await waitForVideoFrame(video,1000);
-ctx.drawImage(
-video,
-0,0,srcW,srcH,
-0,0,
-Math.ceil(viewW*scale),Math.ceil(viewH*scale)
-);
-}finally{
-try{hider?.restore()}catch{}
-window.scrollTo(original.x,original.y);
-await sleep(80);
-progress.setCaptureHidden(false);
-video.srcObject=null;
-}
-const blob=await new Promise((resolve,reject)=>canvas.toBlob(
-b=>b?resolve(b):reject(new Error("Браузер не смог закодировать canvas в PNG.")),
-"image/png"
-));
-return {
-blob,
-width:outW,
-height:outH,
-scale,
-requested_scale:requestedScale,
-native_scale:nativeScale,
-quality:settings.pngQuality||"native",
-full_css_width:fullW,
-full_css_height:fullH,
-actual_full_css_height:actualFullH,
-limit_screens:limitScreens,
-tiles,
-anchored_elements:anchored.elements.length,
-anchored_probe:anchored.probe
-};
+coveredRight=Math.max(coveredRight,ax+w);rowBottom=Math.max(rowBottom,ay+h);
+progress.update({stage:"Собираю PNG области…",pngTile:++tile,pngTiles:xs.length*ys.length,warnings:warnings.length});
+}coveredBottom=rowBottom;}
+const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Ошибка PNG-кодирования")),"image/png"));
+return {blob,width:canvas.width,height:canvas.height,scale,requested_scale:requested,native_scale:native,quality:settings.pngQuality,full_css_width:fullW,full_css_height:fullH,actual_full_css_height:actualFullH,limit_screens:limit,tiles:tile,anchored_elements:0,anchored_probe:null};
+}finally{hider?.restore();if(video){video.pause();video.srcObject=null}try{await restoreScrollState(state)}finally{restoreStyles();track.removeEventListener?.("ended",onEnded);progress.setCaptureHidden(false)}}
 }
 const CRC_TABLE=(()=>{
 const table=new Uint32Array(256);
@@ -1831,7 +1775,7 @@ const settings=choice.settings;
 const outputs=settings.outputs;
 stream=choice.stream||null;
 progress=progressDialog();
-const warnings=[];
+const warnings=[];let pngFailed=false;
 const externalResources=[];
 const startedAt=new Date().toISOString();
 const originalTitle=document.title||location.hostname||"Page";
@@ -1849,7 +1793,7 @@ paused_svg_roots:motionFreeze.svg,
 frozen_replacements:motionFreeze.replacements,
 js_motion_targets:motionFreeze.js_motion_targets
 };
-let htmlSnap=null,pngSnap=null,markdownSnap=null;
+let htmlSnap=null,pngSnap=null,markdownSnap=null;const pngRegions=[];
 if(outputs.html&&!progress.stopped()){
 htmlSnap=await buildHtmlSnapshot(progress,warnings,externalResources,motionTargets,settings.htmlDetail);
 }
@@ -1858,11 +1802,14 @@ markdownSnap=await buildMarkdownSnapshot(progress,warnings);
 }
 if(outputs.png&&!progress.stopped()){
 try{
-pngSnap=await captureLongPng(stream,progress,warnings,settings);
+const nested=getPngTargets();const chosen=settings.pngTarget||"all";
+const targets=chosen==="page"?[document.scrollingElement]:chosen.startsWith("nested:")?[choice.targetElement]:[document.scrollingElement,...nested];
+for(const [i,target] of targets.entries()){try{if(!target||!target.isConnected||(!isRootScroller(target)&&!isMeaningfulScroller(target)))throw new Error("Выбранная область исчезла или перестала прокручиваться; повторите запуск.");const snap=await captureLongPng(stream,progress,warnings,settings,target);const name=isRootScroller(target)?"snapshot.png":`region-${i+1}.png`;pngRegions.push({name,snap});if(!pngSnap)pngSnap=snap;}catch(e){pngFailed=true;warnings.push(`PNG область ${i+1} не создана: ${e?.message||e}`);if(e?.message==="STOPPED")break;}}
 }catch(e){
+pngFailed=true;
 if(e?.message==="STOPPED")warnings.push("PNG остановлен пользователем.");
 else warnings.push(`PNG не создан: ${e?.message||e}`);
-if(!outputs.html&&!outputs.text)throw e;
+if(!outputs.html&&!outputs.text&&!pngRegions.length)throw e;
 }
 }
 motionFreeze?.restore?.();
@@ -1895,7 +1842,7 @@ dpr:devicePixelRatio||1
 options:settings,
 preload:preloadInfo,
 motion:motionInfo,
-partial:progress.stopped(),
+partial:progress.stopped()||pngFailed,
 html:htmlSnap?{
 bytes:htmlBytes.length,
 elements:htmlSnap.elements,
@@ -1917,6 +1864,7 @@ lines:markdownSnap.lines,
 links:markdownSnap.links,
 processed_elements:markdownSnap.elements
 }:null,
+png_regions:pngRegions.map(({name,snap})=>({name,width:snap.width,height:snap.height,tiles:snap.tiles})),
 png:pngSnap?{
 bytes:pngBytes.length,
 width:pngSnap.width,
@@ -1949,10 +1897,10 @@ warnings
 progress.update({stage:"Сохраняю файл…",warnings:warnings.length});
 const selectedCount=[outputs.html&&!!htmlBytes,outputs.png&&!!pngBytes,outputs.text&&!!markdownBytes].filter(Boolean).length;
 const files=[];
-if(selectedCount>1){
+if(selectedCount>1||pngRegions.length>1){
 const entries=[];
 if(htmlBytes)entries.push({name:"snapshot.html",data:htmlBytes});
-if(pngBytes)entries.push({name:"snapshot.png",data:pngBytes});
+for(const {name,snap} of pngRegions)entries.push({name,data:new Uint8Array(await snap.blob.arrayBuffer())});
 if(markdownBytes)entries.push({name:"page.md",data:markdownBytes});
 entries.push({name:"manifest.json",data:encoder.encode(JSON.stringify(manifest,null,2))});
 const filename=`${base}.zip`;

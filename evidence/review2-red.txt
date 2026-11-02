@@ -1,0 +1,49 @@
+✖ mobile dialog fits viewport (542.3678ms)
+✖ fenced code preserves existing final newline and unsafe link spaces (458.8183ms)
+✔ PNG cancel and invalid aspect restore scroll and styles (1019.9155ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2329.1412
+
+✖ failing tests:
+
+test at tests\browser.test.cjs:17:1
+✖ mobile dialog fits viewport (542.3678ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(r.x>=0&&r.x+r.width<=390)
+  
+      at <repo>\tests\browser.test.cjs:17:218
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\browser.test.cjs:18:1
+✖ fenced code preserves existing final newline and unsafe link spaces (458.8183ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /```\na\n```/. Input:
+  
+  '```\na\n\n```\n\n\n\nonetwothree\n'
+  
+      at <repo>\tests\browser.test.cjs:18:265
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '```\na\n\n```\n\n\n\nonetwothree\n',
+    expected: /```\na\n```/,
+    operator: 'match',
+    diff: 'simple'
+  }

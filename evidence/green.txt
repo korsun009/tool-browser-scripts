@@ -1,0 +1,30 @@
+
+> page-snapshotter@1.0.1 test
+> node --test tests/*.test.cjs
+
+✔ checkbox survives hostile CSS (7718.9742ms)
+✔ finite numeric limits (903.6161ms)
+✔ Markdown structure and confidentiality (797.065ms)
+✔ HTML neutralizes shadow and iframe active content (1152.8165ms)
+✔ PNG rejects non-tab surface (698.7687ms)
+✔ nested PNG captures full 2D area and restores scroll (4617.2644ms)
+✔ Markdown rowspan colspan and reversed list (1159.0815ms)
+✔ settings use numeric input and keyboard escape in shadow DOM (833.4101ms)
+✔ code blank lines in lists and literal Markdown remain literal (1018.6504ms)
+✔ HTML keeps raster canvas snapshots (701.8223ms)
+✔ mobile dialog fits viewport (1298.1194ms)
+✔ fenced code preserves existing final newline and unsafe link spaces (604.7968ms)
+✔ PNG cancel and invalid aspect restore scroll and styles (1211.7082ms)
+✔ root PNG 2D edges and fixed chrome quirks height1300 (2751.734ms)
+✔ root PNG 2D edges and fixed chrome standards height1300 (2529.1015ms)
+✔ root PNG 2D edges and fixed chrome standards height800 (2384.6813ms)
+✔ all targets includes below-fold rendered areas but excludes hidden ones (579.0979ms)
+✔ bookmarklet round-trips all source without stripping comments (196.467ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31342.9285
