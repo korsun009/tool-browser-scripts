@@ -1,6 +1,6 @@
 # Экспорт расшифровки YouTube v3
 
-Независимый проект, выделенный из [исходного набора](https://github.com/korsun009/youtube-export-bookmarklets), commit c2dce844bbcf60d2699930e501127f07e6b889fb. Старые версии сохранены в исходном репозитории.
+Независимый проект, выделенный из [исходного набора](https://github.com/korsun009/tool-browser-scripts), commit c2dce844bbcf60d2699930e501127f07e6b889fb. Старые версии сохранены в исходном репозитории.
 
 ## Установка
 

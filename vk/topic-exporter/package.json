@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Bookmarklet для экспорта тем VK",
-  "repository": "https://github.com/korsun009/vk-topic-exporter",
+  "repository": "https://github.com/korsun009/tool-browser-scripts",
   "scripts": {
     "check": "node --check vk-topic-exporter-v2.2.0.js",
     "test": "node --test tests/*.test.mjs",
