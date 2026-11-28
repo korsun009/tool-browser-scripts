@@ -1,0 +1,38 @@
+✖ root PNG 2D edges and fixed chrome quirks (1558.0571ms)
+✔ root PNG 2D edges and fixed chrome standards (2426.4ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4321.2538
+
+✖ failing tests:
+
+test at tests\browser.test.cjs:20:46
+✖ root PNG 2D edges and fixed chrome quirks (1558.0571ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  -   0,
+      255,
+  -   0,
+      255,
+  +   255,
+  +   255
+    ]
+  
+      at <repo>\tests\browser.test.cjs:20:1573
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 255, 255, 255, 255 ],
+    expected: [ 0, 255, 0, 255 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

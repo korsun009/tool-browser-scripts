@@ -1,0 +1,33 @@
+✖ all targets includes below-fold rendered areas but excludes hidden ones (568.3839ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 880.0222
+
+✖ failing tests:
+
+test at tests\browser.test.cjs:22:1
+✖ all targets includes below-fold rendered areas but excludes hidden ones (568.3839ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'below'
+  - ]
+  
+      at <repo>\tests\browser.test.cjs:22:347
+      at async fixture (<repo>\tests\browser.test.cjs:3:480)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'below' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

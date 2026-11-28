@@ -1,0 +1,90 @@
+
+> page-snapshotter@1.0.1 test
+> node --test tests/*.test.cjs
+
+✖ checkbox survives hostile CSS (990.5385ms)
+✖ finite numeric limits (618.5193ms)
+✖ Markdown structure and confidentiality (533.3203ms)
+✖ HTML neutralizes shadow and iframe active content (449.8881ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2926.6891
+
+✖ failing tests:
+
+test at tests\browser.test.cjs:4:1
+✖ checkbox survives hostile CSS (990.5385ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at <repo>\tests\browser.test.cjs:4:267
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\browser.test.cjs:5:1
+✖ finite numeric limits (618.5193ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  Infinity !== 0
+  
+      at <repo>\tests\browser.test.cjs:5:62
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Infinity,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\browser.test.cjs:6:1
+✖ Markdown structure and confidentiality (533.3203ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /one \*\*two\*\* three  \nnext/. Input:
+  
+  'one**two**three\nnext\n\n\n```\na\n\n\nb\n```\n\n\n1. A\n\n- B\n2. C\n\n\n```x```\n\n`SECRET`\n'
+  
+      at <repo>\tests\browser.test.cjs:6:392
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'one**two**three\nnext\n\n\n```\na\n\n\nb\n```\n\n\n1. A\n\n- B\n2. C\n\n\n```x```\n\n`SECRET`\n',
+    expected: /one \*\*two\*\* three  \nnext/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\browser.test.cjs:7:1
+✖ HTML neutralizes shadow and iframe active content (449.8881ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(!/javascript:|srcdoc|onerror|<script/i.test(html))
+  
+      at <repo>\tests\browser.test.cjs:7:365
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

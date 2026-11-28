@@ -1,0 +1,50 @@
+✖ code blank lines in lists and literal Markdown remain literal (487.8229ms)
+✖ HTML keeps raster canvas snapshots (480.0976ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1282.5317
+
+✖ failing tests:
+
+test at tests\browser.test.cjs:15:1
+✖ code blank lines in lists and literal Markdown remain literal (487.8229ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\\# heading \\`literal\\`/. Input:
+  
+  '# heading `literal`\n\n\n- ```\n  a\n   b\n  ```\n'
+  
+      at <repo>\tests\browser.test.cjs:15:262
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '# heading `literal`\n\n\n- ```\n  a\n   b\n  ```\n',
+    expected: /\\# heading \\`literal\\`/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\browser.test.cjs:16:1
+✖ HTML keeps raster canvas snapshots (480.0976ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + null
+  - 'data:image/png;base64,AAAA'
+  
+      at <repo>\tests\browser.test.cjs:16:312
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'data:image/png;base64,AAAA',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

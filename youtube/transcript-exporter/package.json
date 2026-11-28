@@ -1,0 +1,14 @@
+{
+  "name": "youtube-transcript-exporter",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Экспорт расшифровки YouTube v3",
+  "repository": "https://github.com/korsun009/youtube-transcript-exporter",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node tools/build-bookmarklets.mjs",
+    "verify": "npm test && npm run build"
+  }
+}

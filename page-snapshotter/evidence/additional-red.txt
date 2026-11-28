@@ -1,0 +1,51 @@
+
+> page-snapshotter@1.0.1 test
+> node --test tests/*.test.cjs
+
+✔ checkbox survives hostile CSS (540.0896ms)
+✔ finite numeric limits (461.3093ms)
+✔ Markdown structure and confidentiality (671.1562ms)
+✔ HTML neutralizes shadow and iframe active content (525.4412ms)
+✔ PNG rejects non-tab surface (544.0065ms)
+✔ nested PNG captures full 2D area and restores scroll (3368.3585ms)
+✖ Markdown rowspan colspan and reversed list (486.7167ms)
+✔ settings use numeric input and keyboard escape in shadow DOM (733.3801ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7672.0071
+
+✖ failing tests:
+
+test at tests\browser.test.cjs:13:1
+✖ Markdown rowspan colspan and reversed list (486.7167ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\| Title \|  \| Z \|/. Input:
+  
+  '| Title | Z |  |\n' +
+    '| --- | --- | --- |\n' +
+    '| A | B | C |\n' +
+    '| D | E |  |\n' +
+    '\n' +
+    '\n' +
+    '4. A\n' +
+    '9. B\n' +
+    '8. C\n' +
+    '\n' +
+    '\n' +
+    '** spaced **end safe [link](<https://example.org/a(b)>)\n'
+  
+      at <repo>\tests\browser.test.cjs:13:526
+      at async fixture (<repo>\tests\browser.test.cjs:3:466)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '| Title | Z |  |\n| --- | --- | --- |\n| A | B | C |\n| D | E |  |\n\n\n4. A\n9. B\n8. C\n\n\n** spaced **end safe [link](<https://example.org/a(b)>)\n',
+    expected: /\| Title \|  \| Z \|/,
+    operator: 'match',
+    diff: 'simple'
+  }

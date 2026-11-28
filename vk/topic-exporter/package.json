@@ -1,0 +1,14 @@
+{
+  "name": "vk-topic-exporter",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Bookmarklet для экспорта тем VK",
+  "repository": "https://github.com/korsun009/vk-topic-exporter",
+  "scripts": {
+    "check": "node --check vk-topic-exporter-v2.2.0.js",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node tools/build.mjs",
+    "verify": "npm run check && npm test && npm run build"
+  }
+}

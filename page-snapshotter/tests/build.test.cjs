@@ -1,0 +1,2 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const {execFileSync}=require('node:child_process');
+test('bookmarklet round-trips all source without stripping comments',()=>{execFileSync(process.execPath,['scripts/build.cjs']);const built=fs.readFileSync('dist/page-snapshotter.bookmarklet.txt','utf8');assert.equal(decodeURIComponent(built.slice('javascript:'.length)),fs.readFileSync('page-snapshotter.js','utf8'));new Function(decodeURIComponent(built.slice(11)));});

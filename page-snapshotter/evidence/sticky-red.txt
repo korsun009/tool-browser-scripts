@@ -1,0 +1,62 @@
+✖ root PNG 2D edges and fixed chrome quirks (4419.1796ms)
+✖ root PNG 2D edges and fixed chrome standards (3481.8029ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11753.8942
+
+✖ failing tests:
+
+test at tests\browser.test.cjs:20:46
+✖ root PNG 2D edges and fixed chrome quirks (4419.1796ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   0,
+      255,
+  -   255,
+      0,
+      255
+    ]
+  
+      at <repo>\tests\browser.test.cjs:20:1880
+      at async fixture (<repo>\tests\browser.test.cjs:3:480)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 0, 255, 0, 255 ],
+    expected: [ 255, 255, 0, 255 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\browser.test.cjs:20:46
+✖ root PNG 2D edges and fixed chrome standards (3481.8029ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   0,
+      255,
+  -   255,
+      0,
+      255
+    ]
+  
+      at <repo>\tests\browser.test.cjs:20:1880
+      at async fixture (<repo>\tests\browser.test.cjs:3:480)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 0, 255, 0, 255 ],
+    expected: [ 255, 255, 0, 255 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
